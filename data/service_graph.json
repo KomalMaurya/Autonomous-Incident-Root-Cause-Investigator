@@ -1,0 +1,184 @@
+{
+  "nodes": [
+    {
+      "id": "web-storefront",
+      "tier": "edge",
+      "owner_team": "team-frontend",
+      "slack_channel": "#oncall-storefront",
+      "repo_path": "services/web-storefront",
+      "sla_tier": "P0"
+    },
+    {
+      "id": "mobile-bff",
+      "tier": "edge",
+      "owner_team": "team-mobile",
+      "slack_channel": "#oncall-mobile",
+      "repo_path": "services/mobile-bff",
+      "sla_tier": "P0"
+    },
+    {
+      "id": "api-gateway-edge",
+      "tier": "edge",
+      "owner_team": "team-platform-edge",
+      "slack_channel": "#oncall-edge",
+      "repo_path": "services/api-gateway-edge",
+      "sla_tier": "P0"
+    },
+    {
+      "id": "checkout-api",
+      "tier": "core",
+      "owner_team": "team-checkout",
+      "slack_channel": "#oncall-checkout",
+      "repo_path": "services/checkout-api",
+      "sla_tier": "P0"
+    },
+    {
+      "id": "order-service",
+      "tier": "core",
+      "owner_team": "team-orders",
+      "slack_channel": "#oncall-orders",
+      "repo_path": "services/order-service",
+      "sla_tier": "P0"
+    },
+    {
+      "id": "payment-service",
+      "tier": "core",
+      "owner_team": "team-payments",
+      "slack_channel": "#oncall-payments",
+      "repo_path": "services/payment-service",
+      "sla_tier": "P0"
+    },
+    {
+      "id": "inventory-service",
+      "tier": "core",
+      "owner_team": "team-inventory",
+      "slack_channel": "#oncall-inventory",
+      "repo_path": "services/inventory-service",
+      "sla_tier": "P1"
+    },
+    {
+      "id": "auth-service",
+      "tier": "core",
+      "owner_team": "team-identity",
+      "slack_channel": "#oncall-auth",
+      "repo_path": "services/auth-service",
+      "sla_tier": "P0"
+    },
+    {
+      "id": "postgres-payments-primary",
+      "tier": "data",
+      "owner_team": "team-dba",
+      "slack_channel": "#oncall-data-infra",
+      "repo_path": "infra/terraform/rds-payments",
+      "sla_tier": "P0"
+    },
+    {
+      "id": "redis-cart-cache",
+      "tier": "data",
+      "owner_team": "team-cache-infra",
+      "slack_channel": "#oncall-data-infra",
+      "repo_path": "infra/terraform/redis-cart",
+      "sla_tier": "P1"
+    },
+    {
+      "id": "kafka-order-events",
+      "tier": "data",
+      "owner_team": "team-streaming",
+      "slack_channel": "#oncall-streaming",
+      "repo_path": "infra/terraform/msk-orders",
+      "sla_tier": "P1"
+    }
+  ],
+  "edges": [
+    {
+      "source": "web-storefront",
+      "target": "api-gateway-edge",
+      "type": "CALLS_SYNC_HTTP",
+      "criticality": "HARD"
+    },
+    {
+      "source": "mobile-bff",
+      "target": "api-gateway-edge",
+      "type": "CALLS_SYNC_HTTP",
+      "criticality": "HARD"
+    },
+    {
+      "source": "api-gateway-edge",
+      "target": "checkout-api",
+      "type": "CALLS_SYNC_HTTP",
+      "criticality": "HARD"
+    },
+    {
+      "source": "api-gateway-edge",
+      "target": "order-service",
+      "type": "CALLS_SYNC_HTTP",
+      "criticality": "HARD"
+    },
+    {
+      "source": "api-gateway-edge",
+      "target": "auth-service",
+      "type": "CALLS_SYNC_HTTP",
+      "criticality": "HARD"
+    },
+    {
+      "source": "checkout-api",
+      "target": "payment-service",
+      "type": "CALLS_SYNC_HTTP",
+      "criticality": "HARD"
+    },
+    {
+      "source": "checkout-api",
+      "target": "inventory-service",
+      "type": "CALLS_SYNC_HTTP",
+      "criticality": "HARD"
+    },
+    {
+      "source": "checkout-api",
+      "target": "order-service",
+      "type": "CALLS_SYNC_HTTP",
+      "criticality": "HARD"
+    },
+    {
+      "source": "checkout-api",
+      "target": "auth-service",
+      "type": "CALLS_SYNC_HTTP",
+      "criticality": "HARD"
+    },
+    {
+      "source": "checkout-api",
+      "target": "redis-cart-cache",
+      "type": "CACHES_IN",
+      "criticality": "SOFT"
+    },
+    {
+      "source": "order-service",
+      "target": "redis-cart-cache",
+      "type": "CACHES_IN",
+      "criticality": "SOFT"
+    },
+    {
+      "source": "order-service",
+      "target": "inventory-service",
+      "type": "CALLS_SYNC_HTTP",
+      "criticality": "HARD"
+    },
+    {
+      "source": "order-service",
+      "target": "kafka-order-events",
+      "type": "PUBLISHES_ASYNC",
+      "criticality": "HARD"
+    },
+    {
+      "source": "payment-service",
+      "target": "postgres-payments-primary",
+      "type": "READS_WRITES_DB",
+      "criticality": "HARD"
+    },
+    {
+      "source": "payment-service",
+      "target": "kafka-order-events",
+      "type": "PUBLISHES_ASYNC",
+      "criticality": "SOFT"
+    }
+  ]
+}

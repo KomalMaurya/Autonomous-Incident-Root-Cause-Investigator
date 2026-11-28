@@ -1,0 +1,147 @@
+{
+  "scenario_id": "scenario_01_db_pool_exhaustion",
+  "title": "Cascading 504 Gateway Timeout caused by payment-service DB connection pool regression",
+  "trigger_alert": {
+    "alert_id": "ALT-20261128-001",
+    "service": "checkout-api",
+    "severity": "SEV-1",
+    "error_signature": "504 Gateway Timeout from upstream payment-service",
+    "timestamp": "2026-11-28T09:15:00Z",
+    "environment": "prod"
+  },
+  "expected_ground_truth": {
+    "root_cause_service": "payment-service",
+    "downstream_impacted": ["api-gateway-edge", "web-storefront", "mobile-bff"],
+    "target_file": "services/payment-service/config/prod.yaml"
+  },
+  "services": {
+    "checkout-api": {
+      "deployments": [
+        {
+          "version": "v4.8.2",
+          "commit_sha": "a19c3f0",
+          "author": "ci-bot",
+          "deployed_at": "2026-11-26T14:10:00Z",
+          "minutes_ago": 2585,
+          "summary": "Routine dependency bump",
+          "changed_files": ["services/checkout-api/requirements.txt"]
+        }
+      ],
+      "metrics": {
+        "http_5xx_rate_pct": 42.6,
+        "latency_p99_ms": 10040,
+        "cpu_utilization_pct": 21.4,
+        "memory_utilization_pct": 48.0
+      },
+      "logs": [
+        {
+          "timestamp": "2026-11-28T09:13:41Z",
+          "severity": "ERROR",
+          "message": "UpstreamRequestTimeout: POST http://payment-service.prod.internal:8080/v1/authorize timed out after 10000ms -> returning 504 Gateway Timeout",
+          "trace_id": "trace-9941a"
+        },
+        {
+          "timestamp": "2026-11-28T09:14:12Z",
+          "severity": "ERROR",
+          "message": "CircuitBreakerOpenWarning: failure rate 42.6% calling payment-service /v1/authorize",
+          "trace_id": "trace-9948b"
+        }
+      ]
+    },
+    "payment-service": {
+      "deployments": [
+        {
+          "version": "v2.14.8",
+          "commit_sha": "8f31d2c",
+          "author": "dev-payments-02",
+          "deployed_at": "2026-11-28T09:03:00Z",
+          "minutes_ago": 12,
+          "summary": "Refactor staging config template sync to prod",
+          "changed_files": ["services/payment-service/config/prod.yaml"],
+          "config_diff": "--- a/services/payment-service/config/prod.yaml\n+++ b/services/payment-service/config/prod.yaml\n-DB_MAX_POOL_SIZE: 50\n+DB_MAX_POOL_SIZE: 5\n DB_POOL_TIMEOUT_SEC: 10"
+        }
+      ],
+      "metrics": {
+        "http_5xx_rate_pct": 47.9,
+        "latency_p99_ms": 9980,
+        "cpu_utilization_pct": 19.2,
+        "db_pool_utilization_pct": 100.0,
+        "db_pool_active_connections": 5,
+        "db_pool_max_connections": 5,
+        "db_pool_waiting_requests": 184
+      },
+      "logs": [
+        {
+          "timestamp": "2026-11-28T09:13:30Z",
+          "severity": "ERROR",
+          "message": "sqlalchemy.exc.TimeoutError: QueuePool limit of size 5 overflow 0 reached, connection timed out, timeout 10.00",
+          "trace_id": "trace-9941a"
+        },
+        {
+          "timestamp": "2026-11-28T09:14:05Z",
+          "severity": "ERROR",
+          "message": "POST /v1/authorize failed: unable to acquire PostgreSQL connection from pool within 10000ms",
+          "trace_id": "trace-9948b"
+        }
+      ]
+    },
+    "postgres-payments-primary": {
+      "deployments": [],
+      "metrics": {
+        "cpu_utilization_pct": 28.5,
+        "active_connections": 5,
+        "max_connections": 200,
+        "queued_client_waits": 0,
+        "lock_wait_time_ms": 1.8,
+        "read_iops": 310,
+        "write_iops": 145
+      },
+      "logs": [
+        {
+          "timestamp": "2026-11-28T09:12:00Z",
+          "severity": "INFO",
+          "message": "database system healthy; active connections 5/200; average query latency 2.1ms"
+        }
+      ]
+    },
+    "inventory-service": {
+      "deployments": [],
+      "metrics": {
+        "http_5xx_rate_pct": 0.02,
+        "latency_p99_ms": 42,
+        "cpu_utilization_pct": 31.0
+      },
+      "logs": []
+    },
+    "web-storefront": {
+      "deployments": [],
+      "metrics": {
+        "http_5xx_rate_pct": 18.4,
+        "latency_p99_ms": 10120,
+        "cpu_utilization_pct": 14.0
+      },
+      "logs": [
+        {
+          "timestamp": "2026-11-28T09:14:22Z",
+          "severity": "ERROR",
+          "message": "CheckoutSubmitError: /api/checkout returned HTTP 504"
+        }
+      ]
+    },
+    "mobile-bff": {
+      "deployments": [],
+      "metrics": {
+        "http_5xx_rate_pct": 16.9,
+        "latency_p99_ms": 10095,
+        "cpu_utilization_pct": 12.8
+      },
+      "logs": [
+        {
+          "timestamp": "2026-11-28T09:14:30Z",
+          "severity": "ERROR",
+          "message": "MobileCheckoutTimeout: upstream checkout-api responded with 504 Gateway Timeout"
+        }
+      ]
+    }
+  }
+}
